@@ -23,18 +23,8 @@ export function Window({
   onMove,
   children,
 }: Props) {
-  const {
-    id,
-    title,
-    icon,
-    x,
-    y,
-    width,
-    height,
-    zIndex,
-    minimized,
-    maximized,
-  } = windowState;
+  const { id, title, icon, x, y, width, height, zIndex, minimized, maximized } = windowState;
+  const isExplorer = windowState.content.kind === 'drive' || windowState.content.kind === 'folder';
 
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -49,8 +39,6 @@ export function Window({
     }
   );
 
-  if (minimized) return null;
-
   return (
     <div
       className="win95-window"
@@ -61,6 +49,7 @@ export function Window({
         width,
         height,
         zIndex,
+        display: minimized ? 'none' : undefined,
       }}
       onMouseDown={() => onFocus(id)}
     >
@@ -104,7 +93,9 @@ export function Window({
           </button>
         </div>
       </div>
-      <div className="win95-window-content">{children}</div>
+      <div className={`win95-window-content${isExplorer ? ' explorer-content' : ''}`}>
+        {children}
+      </div>
     </div>
   );
 }

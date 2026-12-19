@@ -1,24 +1,15 @@
 import { Desktop } from './components/Desktop';
 import { Taskbar } from './components/Taskbar';
 import { Window } from './components/Window';
-import {
-  WindowManagerProvider,
-  useWindows,
-} from './context/WindowManagerContext';
+import { DriveWindow } from './components/DriveWindow';
+import { WindowManagerProvider, useWindows } from './context/WindowManagerContext';
+import { FilesystemProvider } from './context/FilesystemContext';
 import { WindowState } from './types/window';
 
 function renderWindowContent(w: WindowState) {
   switch (w.content.kind) {
     case 'drive':
-      return (
-        <div>
-          <p>
-            <b>Диск {w.content.driveId}</b>
-          </p>
-          <p>Здесь будет список файлов и прогресс-бар квоты.</p>
-          <p>(пока заглушка)</p>
-        </div>
-      );
+      return <DriveWindow windowId={w.id} driveId={w.content.driveId} />;
     case 'trash':
       return (
         <div>
@@ -69,7 +60,9 @@ function AppContent() {
 export default function App() {
   return (
     <WindowManagerProvider>
-      <AppContent />
+      <FilesystemProvider>
+        <AppContent />
+      </FilesystemProvider>
     </WindowManagerProvider>
   );
 }

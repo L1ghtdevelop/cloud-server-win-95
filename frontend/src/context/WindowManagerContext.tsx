@@ -25,6 +25,7 @@ interface WindowManagerContextValue {
   minimizeWindow: (id: string) => void;
   toggleMaximize: (id: string) => void;
   moveWindow: (id: string, x: number, y: number) => void;
+  setWindowTitle: (id: string, title: string) => void;
 }
 
 const Ctx = createContext<WindowManagerContextValue | null>(null);
@@ -34,7 +35,6 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
 
   const openWindow = useCallback((opts: OpenWindowOptions) => {
     setWindows((prev) => {
-      // Если окно с таким id уже есть — просто фокусируем
       if (opts.id) {
         const existing = prev.find((w) => w.id === opts.id);
         if (existing) {
@@ -116,8 +116,12 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const moveWindow = useCallback((id: string, x: number, y: number) => {
+    setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, x, y } : w)));
+  }, []);
+
+  const setWindowTitle = useCallback((id: string, title: string) => {
     setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, x, y } : w))
+      prev.map((w) => (w.id === id && w.title !== title ? { ...w, title } : w))
     );
   }, []);
 
@@ -131,6 +135,7 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         minimizeWindow,
         toggleMaximize,
         moveWindow,
+        setWindowTitle,
       }}
     >
       {children}

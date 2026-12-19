@@ -1,6 +1,3 @@
-// ===== Пиксель-арт рендерер =====
-// grid — массив строк, каждый символ = 1 пиксель.
-// palette — соответствие символа и цвета. Символы, которых нет в palette (например '.'), пропускаются.
 function PixelArt({
   grid,
   palette,
@@ -24,41 +21,23 @@ function PixelArt({
         [...row].map((ch, x) => {
           const fill = palette[ch];
           if (!fill) return null;
-          return (
-            <rect
-              key={`${x}-${y}`}
-              x={x}
-              y={y}
-              width={1}
-              height={1}
-              fill={fill}
-            />
-          );
+          return <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />;
         })
       )}
     </svg>
   );
 }
 
-// ===== Палитра CD =====
 const CD_PALETTE: Record<string, string> = {
-  K: '#000000', // контур / рамка отверстия
-  W: '#ffffff', // белые сектора и центр отверстия
-  L: '#c0c0c0', // светло-серый (металлик)
-  G: '#808080', // тёмно-серый
-  S: '#dfdfdf', // почти белый (для «шахматки»)
-  T: '#008080', // teal
-  C: '#00ffff', // cyan
-  B: '#00ff00', // зелёный
-  Y: '#ffff00', // жёлтый
-  M: '#ff00ff', // маджента
+  K: '#000000', W: '#ffffff', L: '#c0c0c0', G: '#808080',
+  S: '#dfdfdf', T: '#008080', C: '#00ffff', B: '#00ff00',
+  Y: '#ffff00', M: '#ff00ff',
 };
 
-// 16×16 пиксельная CD-иконка
 const CD_GRID: string[] = [
   '................',
-  '................',
   '.....KLLLLK.....',
+  '....KLCBYSLK....',
   '...KCCBYWSLSK...',
   '..KBCBYWSLGLGK..',
   '.KBCYMLWSLGLGSK.',
@@ -69,8 +48,8 @@ const CD_GRID: string[] = [
   '.KLSGLSGTCBYMLK.',
   '..KLGLSTCBYMLK..',
   '...KGLSTCBYMK...',
+  '....KLSTCBYK....',
   '.....KLLLLK.....',
-  '................',
   '................',
 ];
 
@@ -78,7 +57,58 @@ export function DriveIcon() {
   return <PixelArt grid={CD_GRID} palette={CD_PALETTE} size={32} />;
 }
 
-// ===== Корзина (осталась прежней) =====
+const FOLDER_PALETTE: Record<string, string> = { K: '#000000', Y: '#ffff00' };
+
+const FOLDER_GRID: string[] = [
+  '................',
+  '..KKKKK.........',
+  '.KYYYYYK........',
+  '.KYYYYYYKKKKKKK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KYYYYYYYYYYYYK.',
+  '.KKKKKKKKKKKKKK.',
+  '................',
+];
+
+export function FolderIcon({ size = 16 }: { size?: number }) {
+  return <PixelArt grid={FOLDER_GRID} palette={FOLDER_PALETTE} size={size} />;
+}
+
+const FILE_PALETTE: Record<string, string> = {
+  K: '#000000', W: '#ffffff', G: '#808080',
+};
+
+const FILE_GRID: string[] = [
+  '................',
+  '..KKKKKKKK......',
+  '..KWWWWWWKK.....',
+  '..KWWWWWWKWK....',
+  '..KWWWWWWKKKK...',
+  '..KWWWWWWWWWK...',
+  '..KWGGGGGGGWK...',
+  '..KWWWWWWWWWK...',
+  '..KWGGGGGGGWK...',
+  '..KWWWWWWWWWK...',
+  '..KWGGGGGWWWK...',
+  '..KWWWWWWWWWK...',
+  '..KWGGGWWWWWK...',
+  '..KWWWWWWWWWK...',
+  '..KKKKKKKKKKK...',
+  '................',
+];
+
+export function FileIcon({ size = 16 }: { size?: number }) {
+  return <PixelArt grid={FILE_GRID} palette={FILE_PALETTE} size={size} />;
+}
+
 export function TrashIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 32 32" shapeRendering="crispEdges">
