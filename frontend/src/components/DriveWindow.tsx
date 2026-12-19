@@ -48,7 +48,8 @@ function fileTypeLabel(item: FsEntry): string {
 
 export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   const { setWindowTitle } = useWindows();
-  const { list, getUsedBytes, createFolder, renameEntry, deleteEntry } = useFilesystem();
+  const { getDrive, list, getUsedBytes, createFolder, renameEntry, deleteEntry } =
+    useFilesystem();
 
   const [path, setPath] = useState('/');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -59,7 +60,8 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
 
-  const driveLabel = driveId.replace(/^drive-/, '').toUpperCase();
+  const drive = getDrive(driveId);
+  const driveLabel = drive?.label ?? driveId.replace(/^drive-/, '').toUpperCase();
 
   useEffect(() => {
     const segs = path === '/' ? [] : path.split('/').filter(Boolean);
@@ -192,7 +194,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
     if (!item) return;
     setDialog({
       title: 'Подтверждение',
-      message: `Удалить «${item.name}»?`,
+      message: `Переместить «${item.name}» в корзину?`,
       buttons: [
         {
           label: 'Да',

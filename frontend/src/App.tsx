@@ -2,6 +2,7 @@ import { Desktop } from './components/Desktop';
 import { Taskbar } from './components/Taskbar';
 import { Window } from './components/Window';
 import { DriveWindow } from './components/DriveWindow';
+import { TrashWindow } from './components/TrashWindow';
 import { WindowManagerProvider, useWindows } from './context/WindowManagerContext';
 import { FilesystemProvider } from './context/FilesystemContext';
 import { WindowState } from './types/window';
@@ -11,11 +12,7 @@ function renderWindowContent(w: WindowState) {
     case 'drive':
       return <DriveWindow windowId={w.id} driveId={w.content.driveId} />;
     case 'trash':
-      return (
-        <div>
-          <p>Корзина пуста.</p>
-        </div>
-      );
+      return <TrashWindow windowId={w.id} />;
     default:
       return <div>Заглушка</div>;
   }
@@ -29,6 +26,7 @@ function AppContent() {
     minimizeWindow,
     toggleMaximize,
     moveWindow,
+    resizeWindow,
   } = useWindows();
 
   const activeId = windows
@@ -48,6 +46,7 @@ function AppContent() {
           onMinimize={minimizeWindow}
           onToggleMaximize={toggleMaximize}
           onMove={moveWindow}
+          onResize={resizeWindow}
         >
           {renderWindowContent(w)}
         </Window>

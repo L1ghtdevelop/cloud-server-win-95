@@ -2,6 +2,14 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import { KB, MB } from '../utils/format';
 
 export const QUOTA_BYTES = 700 * MB;
+const STORAGE_KEY = 'win95_cloud_v2';
+
+export interface Drive {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+}
 
 export interface FsEntry {
   id: string;
@@ -12,6 +20,16 @@ export interface FsEntry {
   sizeBytes?: number;
   mimeType?: string;
   createdAt: number;
+  trashed?: boolean;
+  trashedRoot?: boolean;
+  trashedAt?: number;
+}
+
+export interface TrashEntry {
+  entry: FsEntry;
+  totalSize: number;
+  originalParentPath: string;
+  trashedAt: number;
 }
 
 export function joinPath(parentPath: string, name: string): string {
@@ -43,6 +61,14 @@ const nextId = () => `fs_${++seq}`;
 const NOW = Date.now();
 const DAY = 86_400_000;
 
+const initialDrives: Drive[] = [
+  { id: 'drive-c', label: 'C', x: 20, y: 20 },
+  { id: 'drive-d', label: 'D', x: 20, y: 110 },
+  { id: 'drive-e', label: 'E', x: 20, y: 200 },
+];
+
+const initialTrashPos = { x: 20, y: 290 };
+
 const initialEntries: FsEntry[] = [
   { id: nextId(), driveId: 'drive-c', kind: 'folder', name: 'Документы', parentPath: '/', createdAt: NOW - 12 * DAY },
   { id: nextId(), driveId: 'drive-c', kind: 'file', name: 'отчёт.txt', parentPath: '/Документы', sizeBytes: 12 * KB, mimeType: 'text/plain', createdAt: NOW - 10 * DAY },
@@ -64,9 +90,40 @@ const initialEntries: FsEntry[] = [
   { id: nextId(), driveId: 'drive-d', kind: 'file', name: 'архив.zip', parentPath: '/', sizeBytes: 60 * MB, mimeType: 'application/zip', createdAt: NOW - 4 * DAY },
 ];
 
+interface PersistedState {
+  drives: Drive[];
+  trashPos: { x: number; y: number };
+  entries: FsEntry[];
+}
+
+function freshState(): PersistedState {
+  return { drives: initialDrives, trashPos: initialTrashPos, entries: initialEntries };
+}
+
+function loadState(): PersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return freshState();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed.drives) && Array.isArray(parsed.entries) && parsed.trashPos) {
+      return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return freshState();
+}
+
 interface FilesystemContextValue {
+  drives: Drive[];
+  trashPos: { x: number; y: number };
+  getDrive: (id: string) => Drive | undefined;
+  moveDrive: (id: string, x: number, y: number) => void;
+  renameDrive: (id: string, label: string) => void;
+  moveTrash: (x: number, y: number) => void;
   list: (driveId: string, path: string) => FsEntry[];
   getUsedBytes: (driveId: string) => number;
+  getTrashBytes: () => number;
   createFolder: (driveId: string, parentPath: string, name: string) => FsEntry;
   addFile: (
     driveId: string,
@@ -77,32 +134,88 @@ interface FilesystemContextValue {
   ) => FsEntry | null;
   renameEntry: (id: string, name: string) => void;
   deleteEntry: (id: string) => void;
+  listTrash: () => TrashEntry[];
+  restoreFromTrash: (id: string) => { renamedTo?: string } | null;
+  deletePermanently: (id: string) => void;
+  emptyTrash: () => void;
 }
 
 const Ctx = createContext<FilesystemContextValue | null>(null);
 
 export function FilesystemProvider({ children }: { children: React.ReactNode }) {
-  const [entries, setEntriesState] = useState<FsEntry[]>(initialEntries);
-  const entriesRef = useRef<FsEntry[]>(initialEntries);
+  const [state, setState] = useState<PersistedState>(loadState);
+  const stateRef = useRef(state);
 
-  const commit = useCallback((next: FsEntry[]) => {
-    entriesRef.current = next;
-    setEntriesState(next);
+  const commit = useCallback((updater: (cur: PersistedState) => PersistedState) => {
+    const next = updater(stateRef.current);
+    stateRef.current = next;
+    setState(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore quota errors
+    }
   }, []);
+
+  const getDrive = useCallback(
+    (id: string) => state.drives.find((d) => d.id === id),
+    [state.drives]
+  );
+
+  const moveDrive = useCallback(
+    (id: string, x: number, y: number) => {
+      commit((cur) => ({
+        ...cur,
+        drives: cur.drives.map((d) => (d.id === id ? { ...d, x, y } : d)),
+      }));
+    },
+    [commit]
+  );
+
+  const renameDrive = useCallback(
+    (id: string, label: string) => {
+      const trimmed = label.trim();
+      if (!trimmed) return;
+      commit((cur) => ({
+        ...cur,
+        drives: cur.drives.map((d) => (d.id === id ? { ...d, label: trimmed } : d)),
+      }));
+    },
+    [commit]
+  );
+
+  const moveTrash = useCallback(
+    (x: number, y: number) => {
+      commit((cur) => ({ ...cur, trashPos: { x, y } }));
+    },
+    [commit]
+  );
 
   const list = useCallback(
     (driveId: string, path: string) =>
-      entries.filter((e) => e.driveId === driveId && e.parentPath === path),
-    [entries]
+      state.entries.filter(
+        (e) => e.driveId === driveId && e.parentPath === path && !e.trashed
+      ),
+    [state.entries]
   );
 
   const getUsedBytes = useCallback(
     (driveId: string) =>
-      entries.reduce(
-        (sum, e) => (e.driveId === driveId && e.kind === 'file' ? sum + (e.sizeBytes ?? 0) : sum),
+      state.entries.reduce(
+        (sum, e) =>
+          e.driveId === driveId && e.kind === 'file' ? sum + (e.sizeBytes ?? 0) : sum,
         0
       ),
-    [entries]
+    [state.entries]
+  );
+
+  const getTrashBytes = useCallback(
+    () =>
+      state.entries.reduce(
+        (sum, e) => (e.trashed && e.kind === 'file' ? sum + (e.sizeBytes ?? 0) : sum),
+        0
+      ),
+    [state.entries]
   );
 
   const createFolder = useCallback(
@@ -115,7 +228,7 @@ export function FilesystemProvider({ children }: { children: React.ReactNode }) 
         parentPath,
         createdAt: Date.now(),
       };
-      commit([...entriesRef.current, entry]);
+      commit((cur) => ({ ...cur, entries: [...cur.entries, entry] }));
       return entry;
     },
     [commit]
@@ -129,16 +242,21 @@ export function FilesystemProvider({ children }: { children: React.ReactNode }) 
       sizeBytes: number,
       mimeType: string
     ): FsEntry | null => {
-      const cur = entriesRef.current;
-      const used = cur.reduce(
+      const cur = stateRef.current;
+      const used = cur.entries.reduce(
         (sum, e) =>
           e.driveId === driveId && e.kind === 'file' ? sum + (e.sizeBytes ?? 0) : sum,
         0
       );
       if (used + sizeBytes > QUOTA_BYTES) return null;
 
-      const siblings = cur.filter((e) => e.driveId === driveId && e.parentPath === parentPath);
-      const finalName = uniqueName(name, new Set(siblings.map((s) => s.name.toLowerCase())));
+      const siblings = cur.entries.filter(
+        (e) => e.driveId === driveId && e.parentPath === parentPath && !e.trashed
+      );
+      const finalName = uniqueName(
+        name,
+        new Set(siblings.map((s) => s.name.toLowerCase()))
+      );
 
       const entry: FsEntry = {
         id: nextId(),
@@ -150,7 +268,7 @@ export function FilesystemProvider({ children }: { children: React.ReactNode }) 
         mimeType,
         createdAt: Date.now(),
       };
-      commit([...cur, entry]);
+      commit((c) => ({ ...c, entries: [...c.entries, entry] }));
       return entry;
     },
     [commit]
@@ -158,37 +276,216 @@ export function FilesystemProvider({ children }: { children: React.ReactNode }) 
 
   const renameEntry = useCallback(
     (id: string, name: string) => {
-      commit(entriesRef.current.map((e) => (e.id === id ? { ...e, name } : e)));
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      commit((cur) => {
+        const target = cur.entries.find((e) => e.id === id);
+        if (!target || target.trashed) return cur;
+
+        const oldPath = joinPath(target.parentPath, target.name);
+        const newPath = joinPath(target.parentPath, trimmed);
+
+        const entries = cur.entries.map((e) => {
+          if (e.id === target.id) return { ...e, name: trimmed };
+          if (
+            target.kind === 'folder' &&
+            e.driveId === target.driveId &&
+            !e.trashed &&
+            (e.parentPath === oldPath || e.parentPath.startsWith(oldPath + '/'))
+          ) {
+            return {
+              ...e,
+              parentPath: newPath + e.parentPath.slice(oldPath.length),
+            };
+          }
+          return e;
+        });
+        return { ...cur, entries };
+      });
     },
     [commit]
   );
 
   const deleteEntry = useCallback(
     (id: string) => {
-      const cur = entriesRef.current;
-      const target = cur.find((e) => e.id === id);
-      if (!target) return;
-      if (target.kind === 'file') {
-        commit(cur.filter((e) => e.id !== id));
-        return;
-      }
-      const folderPath = joinPath(target.parentPath, target.name);
-      commit(
-        cur.filter((e) => {
-          if (e.driveId !== target.driveId) return true;
-          if (e.id === target.id) return false;
-          if (e.parentPath === folderPath) return false;
-          if (e.parentPath.startsWith(folderPath + '/')) return false;
-          return true;
-        })
-      );
+      commit((cur) => {
+        const target = cur.entries.find((e) => e.id === id);
+        if (!target || target.trashed) return cur;
+
+        const now = Date.now();
+        const oldPath = joinPath(target.parentPath, target.name);
+
+        const entries = cur.entries.map((e) => {
+          if (e.id === target.id) {
+            return { ...e, trashed: true, trashedRoot: true, trashedAt: now };
+          }
+          if (
+            target.kind === 'folder' &&
+            e.driveId === target.driveId &&
+            !e.trashed &&
+            (e.parentPath === oldPath || e.parentPath.startsWith(oldPath + '/'))
+          ) {
+            return { ...e, trashed: true, trashedRoot: false, trashedAt: now };
+          }
+          return e;
+        });
+        return { ...cur, entries };
+      });
     },
     [commit]
   );
 
+  const listTrash = useCallback((): TrashEntry[] => {
+    const entries = state.entries;
+    const roots = entries.filter((e) => e.trashed && e.trashedRoot);
+    return roots.map((root) => {
+      if (root.kind === 'file') {
+        return {
+          entry: root,
+          totalSize: root.sizeBytes ?? 0,
+          originalParentPath: root.parentPath,
+          trashedAt: root.trashedAt ?? Date.now(),
+        };
+      }
+      const folderPath = joinPath(root.parentPath, root.name);
+      const totalSize = entries.reduce((sum, e) => {
+        if (
+          e.trashed &&
+          e.driveId === root.driveId &&
+          e.kind === 'file' &&
+          (e.parentPath === folderPath || e.parentPath.startsWith(folderPath + '/'))
+        ) {
+          return sum + (e.sizeBytes ?? 0);
+        }
+        return sum;
+      }, 0);
+      return {
+        entry: root,
+        totalSize,
+        originalParentPath: root.parentPath,
+        trashedAt: root.trashedAt ?? Date.now(),
+      };
+    });
+  }, [state.entries]);
+
+  const restoreFromTrash = useCallback(
+    (id: string): { renamedTo?: string } | null => {
+      const cur = stateRef.current;
+      const root = cur.entries.find((e) => e.id === id);
+      if (!root || !root.trashed || !root.trashedRoot) return null;
+
+      const activeSiblings = cur.entries.filter(
+        (e) =>
+          e.driveId === root.driveId &&
+          e.parentPath === root.parentPath &&
+          !e.trashed
+      );
+      const activeNames = new Set(activeSiblings.map((s) => s.name.toLowerCase()));
+      const finalName = uniqueName(root.name, activeNames);
+      const renamed = finalName !== root.name;
+
+      const oldPath = joinPath(root.parentPath, root.name);
+      const newPath = joinPath(root.parentPath, finalName);
+
+      const entries = cur.entries.map((e) => {
+        if (e.id === root.id) {
+          return {
+            ...e,
+            name: finalName,
+            trashed: undefined,
+            trashedRoot: undefined,
+            trashedAt: undefined,
+          };
+        }
+        if (
+          e.trashed &&
+          e.driveId === root.driveId &&
+          (e.parentPath === oldPath || e.parentPath.startsWith(oldPath + '/'))
+        ) {
+          const updatedParent = renamed
+            ? newPath + e.parentPath.slice(oldPath.length)
+            : e.parentPath;
+          return {
+            ...e,
+            parentPath: updatedParent,
+            trashed: undefined,
+            trashedRoot: undefined,
+            trashedAt: undefined,
+          };
+        }
+        return e;
+      });
+
+      commit(() => ({ ...cur, entries }));
+      return { renamedTo: renamed ? finalName : undefined };
+    },
+    [commit]
+  );
+
+  const deletePermanently = useCallback(
+    (id: string) => {
+      commit((cur) => {
+        const root = cur.entries.find((e) => e.id === id);
+        if (!root || !root.trashed || !root.trashedRoot) return cur;
+        const oldPath = joinPath(root.parentPath, root.name);
+        const entries = cur.entries.filter((e) => {
+          if (!e.trashed || e.driveId !== root.driveId) return true;
+          if (e.id === root.id) return false;
+          if (e.parentPath === oldPath || e.parentPath.startsWith(oldPath + '/')) return false;
+          return true;
+        });
+        return { ...cur, entries };
+      });
+    },
+    [commit]
+  );
+
+  const emptyTrash = useCallback(() => {
+    commit((cur) => ({
+      ...cur,
+      entries: cur.entries.filter((e) => !e.trashed),
+    }));
+  }, [commit]);
+
   const value = useMemo(
-    () => ({ list, getUsedBytes, createFolder, addFile, renameEntry, deleteEntry }),
-    [list, getUsedBytes, createFolder, addFile, renameEntry, deleteEntry]
+    () => ({
+      drives: state.drives,
+      trashPos: state.trashPos,
+      getDrive,
+      moveDrive,
+      renameDrive,
+      moveTrash,
+      list,
+      getUsedBytes,
+      getTrashBytes,
+      createFolder,
+      addFile,
+      renameEntry,
+      deleteEntry,
+      listTrash,
+      restoreFromTrash,
+      deletePermanently,
+      emptyTrash,
+    }),
+    [
+      state.drives,
+      state.trashPos,
+      getDrive,
+      moveDrive,
+      renameDrive,
+      moveTrash,
+      list,
+      getUsedBytes,
+      getTrashBytes,
+      createFolder,
+      addFile,
+      renameEntry,
+      deleteEntry,
+      listTrash,
+      restoreFromTrash,
+      deletePermanently,
+      emptyTrash,
+    ]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

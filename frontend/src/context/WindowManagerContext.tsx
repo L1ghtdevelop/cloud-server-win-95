@@ -25,6 +25,7 @@ interface WindowManagerContextValue {
   minimizeWindow: (id: string) => void;
   toggleMaximize: (id: string) => void;
   moveWindow: (id: string, x: number, y: number) => void;
+  resizeWindow: (id: string, x: number, y: number, width: number, height: number) => void;
   setWindowTitle: (id: string, title: string) => void;
 }
 
@@ -119,6 +120,17 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
     setWindows((prev) => prev.map((w) => (w.id === id ? { ...w, x, y } : w)));
   }, []);
 
+  const resizeWindow = useCallback(
+    (id: string, x: number, y: number, width: number, height: number) => {
+      setWindows((prev) =>
+        prev.map((w) =>
+          w.id === id ? { ...w, x, y, width, height, maximized: false, prevBounds: undefined } : w
+        )
+      );
+    },
+    []
+  );
+
   const setWindowTitle = useCallback((id: string, title: string) => {
     setWindows((prev) =>
       prev.map((w) => (w.id === id && w.title !== title ? { ...w, title } : w))
@@ -135,6 +147,7 @@ export function WindowManagerProvider({ children }: { children: React.ReactNode 
         minimizeWindow,
         toggleMaximize,
         moveWindow,
+        resizeWindow,
         setWindowTitle,
       }}
     >
