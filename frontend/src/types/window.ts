@@ -2,8 +2,6 @@ export type WindowContent =
   | { kind: 'drive'; driveId: string }
   | { kind: 'folder'; driveId: string; path: string }
   | { kind: 'trash' }
-  | { kind: 'login' }
-  | { kind: 'register' }
   | { kind: 'placeholder'; text: string };
 
 export interface WindowState {

@@ -1,11 +1,17 @@
+import { useEffect, useState } from 'react';
 import { Desktop } from './components/Desktop';
 import { Taskbar } from './components/Taskbar';
 import { Window } from './components/Window';
 import { DriveWindow } from './components/DriveWindow';
 import { TrashWindow } from './components/TrashWindow';
+import { LoginScreen } from './components/LoginScreen';
+import { BootScreen } from './components/BootScreen';
 import { WindowManagerProvider, useWindows } from './context/WindowManagerContext';
 import { FilesystemProvider } from './context/FilesystemContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { WindowState } from './types/window';
+
+const BOOT_MS = 1200;
 
 function renderWindowContent(w: WindowState) {
   switch (w.content.kind) {
@@ -56,12 +62,35 @@ function AppContent() {
   );
 }
 
-export default function App() {
+function AppWithAuth() {
+  const { user } = useAuth();
+  const [booting, setBooting] = useState(() => !sessionStorage.getItem('win95_booted'));
+
+  useEffect(() => {
+    if (!booting) return;
+    const t = setTimeout(() => {
+      sessionStorage.setItem('win95_booted', '1');
+      setBooting(false);
+    }, BOOT_MS);
+    return () => clearTimeout(t);
+  }, [booting]);
+
+  if (booting) return <BootScreen />;
+  if (!user) return <LoginScreen />;
+
   return (
     <WindowManagerProvider>
       <FilesystemProvider>
         <AppContent />
       </FilesystemProvider>
     </WindowManagerProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppWithAuth />
+    </AuthProvider>
   );
 }

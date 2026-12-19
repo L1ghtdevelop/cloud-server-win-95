@@ -9,6 +9,7 @@ import {
 } from '../context/FilesystemContext';
 import { MessageBox } from './MessageBox';
 import { UploadDialog } from './UploadDialog';
+import { ContextMenu, ContextMenuItem } from './ContextMenu';
 import { FileIcon, FolderIcon } from './icons';
 import { formatDateTime, formatSize } from '../utils/format';
 
@@ -59,6 +60,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; itemId: string | null } | null>(null);
 
   const drive = getDrive(driveId);
   const driveLabel = drive?.label ?? driveId.replace(/^drive-/, '').toUpperCase();
@@ -124,6 +126,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
     setPath(newPath);
     setSelectedId(null);
     setUploadOpen(false);
+    setContextMenu(null);
   };
 
   const goUp = () => {
@@ -189,8 +192,8 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
     if (item) startRename(item);
   };
 
-  const handleDelete = () => {
-    const item = items.find((i) => i.id === selectedId);
+  const handleDelete = (itemArg?: FsEntry) => {
+    const item = itemArg ?? items.find((i) => i.id === selectedId);
     if (!item) return;
     setDialog({
       title: 'Подтверждение',
@@ -225,6 +228,31 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
     }
   };
 
+  const buildContextItems = (itemId: string | null): ContextMenuItem[] => {
+    if (!itemId) {
+      return [
+        { label: 'Создать папку', onClick: handleNewFolder },
+        { label: 'Загрузить файлы...', onClick: handleUploadClick },
+      ];
+    }
+    const item = items.find((i) => i.id === itemId);
+    if (!item) return [];
+    if (item.kind === 'folder') {
+      return [
+        { label: 'Открыть', onClick: () => openItem(item) },
+        { label: 'Переименовать', onClick: () => startRename(item) },
+        { separator: true },
+        { label: 'Удалить', onClick: () => handleDelete(item) },
+      ];
+    }
+    return [
+      { label: 'Свойства', onClick: () => openItem(item) },
+      { label: 'Переименовать', onClick: () => startRename(item) },
+      { separator: true },
+      { label: 'Удалить', onClick: () => handleDelete(item) },
+    ];
+  };
+
   return (
     <div className="explorer">
       <div className="explorer-toolbar">
@@ -246,7 +274,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
         </button>
         <button
           className="win95-button small"
-          onClick={handleDelete}
+          onClick={() => handleDelete()}
           disabled={!selectedId || editingId !== null}
         >
           Удалить
@@ -272,6 +300,11 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
           const target = e.target as HTMLElement;
           if (target.closest('.explorer-row') || target.closest('.explorer-list-header')) return;
           setSelectedId(null);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setSelectedId(null);
+          setContextMenu({ x: e.clientX, y: e.clientY, itemId: null });
         }}
       >
         <div className="explorer-list-header">
@@ -304,6 +337,12 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
                   if (!editing) setSelectedId(item.id);
                 }}
                 onDoubleClick={() => openItem(item)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedId(item.id);
+                  setContextMenu({ x: e.clientX, y: e.clientY, itemId: item.id });
+                }}
               >
                 <div className="explorer-cell explorer-cell-name">
                   {item.kind === 'folder' ? <FolderIcon /> : <FileIcon />}
@@ -364,6 +403,15 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
           driveId={driveId}
           parentPath={path}
           onClose={() => setUploadOpen(false)}
+        />
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={buildContextItems(contextMenu.itemId)}
+          onClose={() => setContextMenu(null)}
         />
       )}
     </div>

@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { KB, MB } from '../utils/format';
+import { useAuth } from './AuthContext';
 
 export const QUOTA_BYTES = 700 * MB;
-const STORAGE_KEY = 'win95_cloud_v2';
 
 export interface Drive {
   id: string;
@@ -100,9 +100,9 @@ function freshState(): PersistedState {
   return { drives: initialDrives, trashPos: initialTrashPos, entries: initialEntries };
 }
 
-function loadState(): PersistedState {
+function loadState(storageKey: string): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return freshState();
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed.drives) && Array.isArray(parsed.entries) && parsed.trashPos) {
@@ -143,19 +143,25 @@ interface FilesystemContextValue {
 const Ctx = createContext<FilesystemContextValue | null>(null);
 
 export function FilesystemProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<PersistedState>(loadState);
+  const { user } = useAuth();
+  const storageKey = `win95_cloud_fs_${user?.username ?? 'anon'}`;
+
+  const [state, setState] = useState<PersistedState>(() => loadState(storageKey));
   const stateRef = useRef(state);
 
-  const commit = useCallback((updater: (cur: PersistedState) => PersistedState) => {
-    const next = updater(stateRef.current);
-    stateRef.current = next;
-    setState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore quota errors
-    }
-  }, []);
+  const commit = useCallback(
+    (updater: (cur: PersistedState) => PersistedState) => {
+      const next = updater(stateRef.current);
+      stateRef.current = next;
+      setState(next);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+    },
+    [storageKey]
+  );
 
   const getDrive = useCallback(
     (id: string) => state.drives.find((d) => d.id === id),

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useWindows } from '../context/WindowManagerContext';
 import { TrashEntry, useFilesystem } from '../context/FilesystemContext';
 import { MessageBox } from './MessageBox';
+import { ContextMenu, ContextMenuItem } from './ContextMenu';
 import { FileIcon, FolderIcon } from './icons';
 import { formatDateTime, formatSize } from '../utils/format';
 
@@ -32,6 +33,7 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
   const [sortBy, setSortBy] = useState<SortColumn>('date');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; itemId: string | null } | null>(null);
 
   useEffect(() => {
     setWindowTitle(windowId, 'Корзина');
@@ -63,7 +65,8 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
   const formatOrigin = (t: TrashEntry) => {
     const drive = getDrive(t.entry.driveId);
     const label = drive?.label ?? t.entry.driveId.replace(/^drive-/, '').toUpperCase();
-    const segs = t.originalParentPath === '/' ? [] : t.originalParentPath.split('/').filter(Boolean);
+    const segs =
+      t.originalParentPath === '/' ? [] : t.originalParentPath.split('/').filter(Boolean);
     return `${label}:\\${segs.join('\\')}`;
   };
 
@@ -80,9 +83,10 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
     }
   };
 
-  const handleRestore = () => {
-    if (!selectedId) return;
-    const res = restoreFromTrash(selectedId);
+  const handleRestore = (entryArg?: TrashEntry) => {
+    const id = entryArg?.entry.id ?? selectedId;
+    if (!id) return;
+    const res = restoreFromTrash(id);
     setSelectedId(null);
     if (res?.renamedTo) {
       showInfo(
@@ -92,8 +96,8 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
     }
   };
 
-  const handleDeletePermanently = () => {
-    const item = items.find((i) => i.entry.id === selectedId);
+  const handleDeletePermanently = (entryArg?: TrashEntry) => {
+    const item = entryArg ?? items.find((i) => i.entry.id === selectedId);
     if (!item) return;
     setDialog({
       title: 'Подтверждение',
@@ -139,6 +143,27 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
     );
   };
 
+  const buildContextItems = (itemId: string | null): ContextMenuItem[] => {
+    if (!itemId) {
+      return [
+        {
+          label: 'Очистить корзину',
+          onClick: handleEmptyTrash,
+          disabled: items.length === 0,
+        },
+      ];
+    }
+    const item = items.find((i) => i.entry.id === itemId);
+    if (!item) return [];
+    return [
+      { label: 'Восстановить', onClick: () => handleRestore(item) },
+      { separator: true },
+      { label: 'Удалить безвозвратно', onClick: () => handleDeletePermanently(item) },
+      { separator: true },
+      { label: 'Свойства', onClick: () => openItem(item) },
+    ];
+  };
+
   const trashBytes = getTrashBytes();
 
   return (
@@ -146,14 +171,14 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
       <div className="explorer-toolbar">
         <button
           className="win95-button small"
-          onClick={handleRestore}
+          onClick={() => handleRestore()}
           disabled={!selectedId}
         >
           Восстановить
         </button>
         <button
           className="win95-button small"
-          onClick={handleDeletePermanently}
+          onClick={() => handleDeletePermanently()}
           disabled={!selectedId}
         >
           Удалить
@@ -173,6 +198,11 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
           const target = e.target as HTMLElement;
           if (target.closest('.explorer-row') || target.closest('.explorer-list-header')) return;
           setSelectedId(null);
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          setSelectedId(null);
+          setContextMenu({ x: e.clientX, y: e.clientY, itemId: null });
         }}
       >
         <div className="explorer-list-header">
@@ -204,6 +234,12 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
                   setSelectedId(t.entry.id);
                 }}
                 onDoubleClick={() => openItem(t)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSelectedId(t.entry.id);
+                  setContextMenu({ x: e.clientX, y: e.clientY, itemId: t.entry.id });
+                }}
               >
                 <div className="explorer-cell explorer-cell-name">
                   {t.entry.kind === 'folder' ? <FolderIcon /> : <FileIcon />}
@@ -241,6 +277,15 @@ export function TrashWindow({ windowId }: TrashWindowProps) {
           message={dialog.message}
           buttons={dialog.buttons}
           onClose={() => setDialog(null)}
+        />
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={buildContextItems(contextMenu.itemId)}
+          onClose={() => setContextMenu(null)}
         />
       )}
     </div>

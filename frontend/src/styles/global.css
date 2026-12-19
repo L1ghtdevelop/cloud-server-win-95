@@ -754,3 +754,247 @@ body {
   width: 110px;
   flex-shrink: 0;
 }
+
+/* ===== Boot screen ===== */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.boot-logo {
+  display: grid;
+  grid-template-columns: 28px 28px;
+  grid-template-rows: 28px 28px;
+  gap: 3px;
+  transform: skewY(-6deg);
+}
+
+.boot-logo span {
+  display: block;
+}
+
+.boot-text {
+  font-size: 16px;
+  letter-spacing: 1px;
+  font-family: 'MS Sans Serif', Tahoma, sans-serif;
+}
+
+.boot-footer {
+  position: absolute;
+  bottom: 24px;
+  font-size: 11px;
+  color: #808080;
+}
+
+/* ===== Login screen ===== */
+.login-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--w95-teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-window {
+  width: 360px;
+  max-width: calc(100vw - 32px);
+}
+
+.login-body {
+  padding: 14px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.login-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #000;
+}
+
+.login-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.login-row label {
+  font-size: 11px;
+}
+
+.win95-input {
+  font-family: inherit;
+  font-size: 11px;
+  height: 20px;
+  padding: 2px 4px;
+  border: none;
+  background: #fff;
+  color: #000;
+  outline: none;
+  box-shadow:
+    inset -1px -1px #fff,
+    inset 1px 1px #808080,
+    inset -2px -2px #dfdfdf,
+    inset 2px 2px #000;
+}
+
+.login-error {
+  color: #a00000;
+  font-size: 11px;
+  min-height: 14px;
+}
+
+.login-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.login-note {
+  font-size: 10px;
+  color: #808080;
+  line-height: 1.3;
+}
+
+/* ===== Start menu ===== */
+.start-menu {
+  position: fixed;
+  bottom: var(--w95-taskbar-height);
+  left: 0;
+  z-index: 100001;
+  display: flex;
+  background: #c0c0c0;
+  padding: 2px;
+  min-width: 200px;
+  box-shadow:
+    inset -1px -1px #000000,
+    inset 1px 1px #ffffff,
+    inset -2px -2px #808080,
+    inset 2px 2px #dfdfdf,
+    2px 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.start-menu-sidebar {
+  width: 22px;
+  background: linear-gradient(to top, #000080, #1084d0);
+  color: #c0c0c0;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-weight: bold;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 1px;
+  padding: 6px 0;
+  margin-right: 2px;
+}
+
+.start-menu-items {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.start-menu-item {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: left;
+  padding: 5px 14px;
+  cursor: default;
+  color: #000;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.start-menu-item:hover {
+  background: #000080;
+  color: #fff;
+}
+
+.start-menu-sep {
+  height: 2px;
+  margin: 2px 4px;
+  box-shadow: inset 0 1px #808080, inset 0 -1px #fff;
+}
+
+.taskbar-start.active {
+  box-shadow:
+    inset -1px -1px #ffffff,
+    inset 1px 1px #000000,
+    inset -2px -2px #dfdfdf,
+    inset 2px 2px #808080;
+}
+
+.taskbar-user {
+  padding: 2px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: inset -1px -1px #ffffff, inset 1px 1px #808080;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== Context menu ===== */
+.win95-context-menu {
+  position: fixed;
+  z-index: 300000;
+  background: #c0c0c0;
+  padding: 2px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    inset -1px -1px #000000,
+    inset 1px 1px #ffffff,
+    inset -2px -2px #808080,
+    inset 2px 2px #dfdfdf,
+    2px 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.win95-context-item {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: left;
+  padding: 4px 18px;
+  cursor: default;
+  color: #000;
+  white-space: nowrap;
+}
+
+.win95-context-item:hover:not(:disabled) {
+  background: #000080;
+  color: #fff;
+}
+
+.win95-context-item:disabled {
+  color: #808080;
+  text-shadow: 1px 1px 0 #ffffff;
+}
+
+.win95-context-sep {
+  height: 2px;
+  margin: 2px 4px;
+  box-shadow: inset 0 1px #808080, inset 0 -1px #fff;
+}
