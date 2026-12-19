@@ -1,0 +1,299 @@
+:root {
+  --w95-gray: #c0c0c0;
+  --w95-gray-light: #dfdfdf;
+  --w95-gray-dark: #808080;
+  --w95-black: #0a0a0a;
+  --w95-white: #ffffff;
+  --w95-navy: #000080;
+  --w95-blue: #1084d0;
+  --w95-teal: #008080;
+  --w95-taskbar-height: 28px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'MS Sans Serif', 'Microsoft Sans Serif', Tahoma, sans-serif;
+  font-size: 11px;
+  color: #000;
+  background: var(--w95-teal);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: none;
+  cursor: default;
+}
+
+/* ===== Desktop ===== */
+.desktop {
+  position: fixed;
+  inset: 0 0 var(--w95-taskbar-height) 0;
+  background: var(--w95-teal);
+}
+
+.desktop-icon {
+  cursor: default;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+
+.desktop-icon-image {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-icon-image.selected svg {
+  filter: drop-shadow(0 0 0 #000080);
+  outline: 1px dotted #fff;
+  background: rgba(0, 0, 128, 0.35);
+}
+
+.desktop-icon-label {
+  color: #fff;
+  text-align: center;
+  padding: 1px 3px;
+  font-size: 11px;
+  text-shadow: 1px 1px 0 #000;
+  word-break: break-word;
+  max-width: 88px;
+  line-height: 1.2;
+}
+
+.desktop-icon-label.selected {
+  background: var(--w95-navy);
+  text-shadow: none;
+}
+
+.desktop-icon-input {
+  width: 84px;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 1px 2px;
+  border: 1px solid #000;
+  background: #fff;
+  outline: none;
+}
+
+/* ===== Window ===== */
+.win95-window {
+  background: var(--w95-gray);
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    inset -1px -1px var(--w95-black),
+    inset 1px 1px var(--w95-white),
+    inset -2px -2px var(--w95-gray-dark),
+    inset 2px 2px var(--w95-gray-light);
+}
+
+.win95-titlebar {
+  height: 18px;
+  background: var(--w95-gray-dark);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 0 2px 0 4px;
+  gap: 4px;
+  cursor: move;
+  font-weight: bold;
+  font-size: 11px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.win95-titlebar.active {
+  background: var(--w95-navy);
+}
+
+.win95-titlebar-icon {
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+}
+
+.win95-titlebar-text {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.win95-titlebar-buttons {
+  display: flex;
+  gap: 1px;
+}
+
+.win95-titlebar-btn {
+  width: 16px;
+  height: 14px;
+  background: var(--w95-gray);
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  color: #000;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset -1px -1px var(--w95-black),
+    inset 1px 1px var(--w95-white),
+    inset -2px -2px var(--w95-gray-dark),
+    inset 2px 2px var(--w95-gray-light);
+}
+
+.win95-titlebar-btn:active {
+  box-shadow:
+    inset -1px -1px var(--w95-white),
+    inset 1px 1px var(--w95-black),
+    inset -2px -2px var(--w95-gray-light),
+    inset 2px 2px var(--w95-gray-dark);
+}
+
+.win95-window-content {
+  flex: 1;
+  margin-top: 2px;
+  background: var(--w95-gray);
+  overflow: auto;
+  padding: 6px;
+  position: relative;
+}
+
+/* ===== Taskbar ===== */
+.taskbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--w95-taskbar-height);
+  background: var(--w95-gray);
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  box-shadow: inset 0 1px var(--w95-white), inset 0 2px var(--w95-gray-light);
+  z-index: 100000;
+}
+
+.taskbar-start {
+  height: 22px;
+  min-width: 54px;
+  padding: 2px 6px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.taskbar-separator {
+  width: 2px;
+  height: 20px;
+  box-shadow: inset 1px 0 var(--w95-gray-dark), inset -1px 0 var(--w95-white);
+  margin: 0 2px;
+}
+
+.taskbar-windows {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.taskbar-window-btn {
+  min-width: 120px;
+  max-width: 160px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  text-align: left;
+  overflow: hidden;
+}
+
+.taskbar-window-btn.active {
+  box-shadow:
+    inset -1px -1px var(--w95-white),
+    inset 1px 1px var(--w95-black),
+    inset -2px -2px var(--w95-gray-light),
+    inset 2px 2px var(--w95-gray-dark);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.05) 2px,
+    rgba(0, 0, 0, 0.05) 3px
+  );
+}
+
+.taskbar-window-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.taskbar-window-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.taskbar-clock {
+  padding: 2px 8px;
+  font-size: 11px;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* ===== Buttons ===== */
+.win95-button {
+  background: var(--w95-gray);
+  border: none;
+  padding: 4px 12px;
+  min-width: 75px;
+  min-height: 23px;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  color: #000;
+  box-shadow:
+    inset -1px -1px var(--w95-black),
+    inset 1px 1px var(--w95-white),
+    inset -2px -2px var(--w95-gray-dark),
+    inset 2px 2px var(--w95-gray-light);
+}
+
+.win95-button:active {
+  box-shadow:
+    inset -1px -1px var(--w95-white),
+    inset 1px 1px var(--w95-black),
+    inset -2px -2px var(--w95-gray-light),
+    inset 2px 2px var(--w95-gray-dark);
+}
+
+.win95-button:focus {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
