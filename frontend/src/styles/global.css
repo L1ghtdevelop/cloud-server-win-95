@@ -556,3 +556,121 @@ body {
   gap: 8px;
   padding: 8px 12px 12px;
 }
+
+/* ===== Upload dialog ===== */
+.upload-dialog {
+  width: 460px;
+  max-width: calc(100vw - 40px);
+}
+
+.upload-dialog-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-dropzone {
+  border: 2px dashed #808080;
+  background: #ffffff;
+  padding: 14px;
+  text-align: center;
+  color: #000;
+  font-size: 11px;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upload-dropzone.dragover {
+  border-color: #000080;
+  background: #e0e8ff;
+}
+
+.upload-dropzone-hint {
+  color: #808080;
+}
+
+.upload-list {
+  background: #ffffff;
+  box-shadow: inset -1px -1px #ffffff, inset 1px 1px #808080;
+  max-height: 160px;
+  overflow: auto;
+  min-height: 60px;
+}
+
+.upload-empty {
+  padding: 10px;
+  color: #808080;
+  text-align: center;
+}
+
+.upload-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  border-bottom: 1px solid #dfdfdf;
+}
+
+.upload-item:last-child {
+  border-bottom: none;
+}
+
+.upload-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-item-size {
+  width: 64px;
+  flex-shrink: 0;
+  text-align: right;
+  color: #808080;
+}
+
+.upload-item-status {
+  width: 84px;
+  flex-shrink: 0;
+  text-align: right;
+  color: #000080;
+}
+
+.upload-item-status.skip,
+.upload-item-status.error {
+  color: #a00000;
+}
+
+.upload-item-status.done {
+  color: #006000;
+}
+
+.upload-overall {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upload-overall .win95-progress {
+  flex: 1;
+  width: auto;
+}
+
+.upload-dialog-buttons {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 8px 12px 12px;
+}
+
+.upload-dialog-buttons .right {
+  display: flex;
+  gap: 6px;
+}

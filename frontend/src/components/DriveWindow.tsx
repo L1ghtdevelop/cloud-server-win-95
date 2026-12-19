@@ -8,6 +8,7 @@ import {
   useFilesystem,
 } from '../context/FilesystemContext';
 import { MessageBox } from './MessageBox';
+import { UploadDialog } from './UploadDialog';
 import { FileIcon, FolderIcon } from './icons';
 import { formatDateTime, formatSize } from '../utils/format';
 
@@ -56,6 +57,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   const [sortBy, setSortBy] = useState<SortColumn>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
 
   const driveLabel = driveId.replace(/^drive-/, '').toUpperCase();
 
@@ -119,6 +121,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   const navigateTo = (newPath: string) => {
     setPath(newPath);
     setSelectedId(null);
+    setUploadOpen(false);
   };
 
   const goUp = () => {
@@ -205,10 +208,7 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
   };
 
   const handleUploadClick = () => {
-    showInfo(
-      'Загрузка файлов',
-      'Диалог загрузки будет реализован на следующем шаге.\nПока можно создавать папки, переименовывать и удалять объекты.'
-    );
+    setUploadOpen(true);
   };
 
   const openItem = (item: FsEntry) => {
@@ -354,6 +354,14 @@ export function DriveWindow({ windowId, driveId }: DriveWindowProps) {
           message={dialog.message}
           buttons={dialog.buttons}
           onClose={() => setDialog(null)}
+        />
+      )}
+
+      {uploadOpen && (
+        <UploadDialog
+          driveId={driveId}
+          parentPath={path}
+          onClose={() => setUploadOpen(false)}
         />
       )}
     </div>
